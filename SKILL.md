@@ -1,5 +1,5 @@
 ---
-name: doc-generator
+name: docdoc
 description: Generate comprehensive, richly visual, multi-audience technical documentation for any named software module, feature, flow, part, or system division. Use this skill whenever the user asks to "generate docs", "create documentation", "write documentation", "document a module/feature/flow/API/service", "produce a technical guide", or mentions wanting documentation for any named system component. ALWAYS trigger this skill when a module name, feature name, flow, service, or system part is mentioned alongside any documentation intent — even casually phrased (e.g. "can you doc the Facebook Posts module?", "make me docs for the payments flow", "I need something I can hand to QA about the auth module"). This skill produces high-quality PDF or DOCX output with diagrams, flowcharts, tables, audience-specific sections, and customization support. Do NOT trigger for general writing, code review, or when no specific module or system component is named.
 ---
 
