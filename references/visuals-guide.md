@@ -1,343 +1,184 @@
-# Visuals Guide for Documentation Generator
+# Visuals Guide for Domain Brief Generator
 
-How to create each type of visual for documentation output. All visuals should be generated as files, then embedded in the final PDF or DOCX.
+How to create diagrams for Domain Brief documentation. All visuals are generated as PNG files and embedded in the final DOCX using `python-docx`.
 
 ---
 
 ## General Principles
 
-- Every diagram needs a **caption** beneath it (bold, e.g., **Figure 1: Post Publication Flow**)
-- Every diagram must be **referenced in the surrounding text** ("As shown in Figure 1...")
-- Diagrams should be readable at A4 print size — don't cram too much in
+- Every diagram needs a **caption** beneath it (e.g., "Figure 1: Current data flow for the Reporting domain")
+- Every diagram must be **referenced in the surrounding text**
+- Diagrams should be readable at print size — don't cram too much in
 - Use consistent colors across all diagrams in the same document — refer to `assets/color-palette.md`
 - Labels should use plain English, not internal code names
+- Generate as PNG (150 dpi minimum), embed at 6 inches wide in the DOCX
 
 ---
 
-## 1. System Architecture Diagram
+## 1. Current Data Flow Diagram (Required in T1)
 
-**When:** Always include. Shows the module in its system context.
+**When:** Always include in T1 under SCREENSHOTS / DIAGRAMS.
 
-**Tool:** `matplotlib` with custom drawing, or SVG generated directly.
+**Tool:** `matplotlib` with custom drawing.
 
-**Layout:** The target module in the center, surrounded by dependencies (left/above) and dependents (right/below). External services in a different color/shape.
-
-**Shape conventions:**
-- Rectangle: Internal service or module
-- Rounded rectangle: External API or third-party service
-- Cylinder: Database / data store
-- Diamond: Decision point (for flowcharts)
-- Cloud shape: External system (can use rounded rect with dashed border)
-
-**Color conventions (adapt from palette):**
-- Primary module: Accent color (blue/green)
-- Internal dependencies: Light gray
-- External services: Orange/amber
-- Data stores: Purple
-- Arrows: Dark gray, labeled with the interaction type
+**Layout:** Show how data and actions flow through the domain today — user actions, system processing, data storage, integrations.
 
 **Python pattern:**
 ```python
 import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-fig, ax = plt.subplots(1, 1, figsize=(12, 8))
+fig, ax = plt.subplots(1, 1, figsize=(10, 7))
 ax.set_xlim(0, 10)
 ax.set_ylim(0, 8)
 ax.axis('off')
+ax.set_title('Current Data Flow — [Domain Name]', fontsize=12, fontweight='bold', pad=12)
 
-# Draw boxes
-def draw_box(ax, x, y, w, h, label, color, text_color='white', style='round,pad=0.1'):
-    box = FancyBboxPatch((x, y), w, h, 
-                          boxstyle=style,
-                          facecolor=color, 
-                          edgecolor='white', 
-                          linewidth=2)
+def draw_box(ax, x, y, w, h, label, color='#EBF4FF', text_color='#0F172A'):
+    box = FancyBboxPatch((x, y), w, h,
+                          boxstyle='round,pad=0.1',
+                          facecolor=color,
+                          edgecolor='#2563EB',
+                          linewidth=1.5)
     ax.add_patch(box)
-    ax.text(x + w/2, y + h/2, label, 
-            ha='center', va='center', 
-            color=text_color, fontsize=9, fontweight='bold',
-            wrap=True)
+    ax.text(x + w/2, y + h/2, label,
+            ha='center', va='center',
+            color=text_color, fontsize=9, fontweight='bold')
 
-# Draw arrows
 def draw_arrow(ax, x1, y1, x2, y2, label=''):
     ax.annotate('', xy=(x2, y2), xytext=(x1, y1),
-                arrowprops=dict(arrowstyle='->', color='#444', lw=1.5))
+                arrowprops=dict(arrowstyle='->', color='#475569', lw=1.5))
     if label:
         mx, my = (x1+x2)/2, (y1+y2)/2
-        ax.text(mx, my, label, ha='center', va='center', fontsize=7, color='#555')
+        ax.text(mx, my, label, ha='center', va='center', fontsize=7, color='#64748B')
+
+# Draw domain-specific boxes and arrows here
+# draw_box(ax, 1, 3, 2, 1, 'User Action')
+# draw_arrow(ax, 3, 3.5, 5, 3.5, 'triggers')
 
 plt.tight_layout()
-plt.savefig('architecture_diagram.png', dpi=150, bbox_inches='tight', 
+plt.savefig('data_flow.png', dpi=150, bbox_inches='tight',
             facecolor='white', transparent=False)
 plt.close()
 ```
 
 ---
 
-## 2. Flowchart / Process Map
+## 2. System Context Diagram
 
-**When:** Every significant flow (user journey, backend process, decision tree).
+**When:** In T1 when the domain connects to multiple other systems or domains.
 
-**Tool:** `matplotlib` with custom patches and arrows, or `graphviz` for complex flows.
+**Layout:** The target domain in the center, connected systems around it. Show direction of data flow.
 
-**Graphviz approach (recommended for complex flows):**
+**Shape conventions:**
+- Rectangle: Internal domain or module
+- Rounded rectangle: External system or third-party service
+- Cylinder: Database / data store
+- Arrows: Labeled with interaction type
+
+**Color conventions (from palette):**
+- Target domain: `#2563EB` (primary blue)
+- Internal systems: `#EBF4FF` (light blue)
+- External services: `#FEF3C7` (amber)
+- Data stores: `#F3E8FF` (purple)
+
+---
+
+## 3. Migration Mapping Diagram
+
+**When:** In T3 when transformation paths are complex.
+
+**Tool:** `graphviz` or `matplotlib`.
+
+**Layout:** Two columns — "2.0 (Legacy)" on the left, "3.0 (Target)" on the right. Arrows between them labeled with mapping type:
+- Solid arrow + "1:1" = maps cleanly
+- Dashed arrow + "transform" = needs transformation
+- Red X = gap / no equivalent
+
+**Graphviz approach:**
 ```python
 import graphviz
 
-dot = graphviz.Digraph(comment='Post Publication Flow', 
-                        format='png',
-                        graph_attr={'rankdir': 'TB', 'bgcolor': 'white', 
-                                    'fontname': 'Helvetica', 'splines': 'ortho'})
+dot = graphviz.Digraph('migration_map', format='png',
+                        graph_attr={'rankdir': 'LR', 'bgcolor': 'white'})
 
-# Style defaults
-dot.attr('node', shape='rectangle', style='filled,rounded', 
-         fillcolor='#EBF4FF', fontname='Helvetica', fontsize='10')
-dot.attr('edge', fontname='Helvetica', fontsize='9')
+dot.attr('node', shape='box', style='filled,rounded',
+         fontname='Helvetica', fontsize='10')
 
-# Start/end nodes (use ellipse)
-dot.node('start', 'User clicks\n"Schedule Post"', shape='ellipse', fillcolor='#2563EB', fontcolor='white')
-dot.node('end', 'Post published ✓', shape='ellipse', fillcolor='#16A34A', fontcolor='white')
+# Legacy nodes (left)
+with dot.subgraph(name='cluster_legacy') as c:
+    c.attr(label='Platform 2.0', style='dashed', color='#94A3B8')
+    c.node('legacy_reports', 'Reports Table', fillcolor='#FEE2E2')
+    c.node('legacy_exports', 'Export Jobs', fillcolor='#FEE2E2')
 
-# Decision nodes (use diamond)
-dot.node('check_time', 'Is scheduled\ntime valid?', shape='diamond', fillcolor='#FEF3C7')
+# Target nodes (right)
+with dot.subgraph(name='cluster_target') as c:
+    c.attr(label='Platform 3.0', style='dashed', color='#2563EB')
+    c.node('new_analytics', 'Analytics Service', fillcolor='#EBF4FF')
+    c.node('new_exports', 'Export Pipeline', fillcolor='#EBF4FF')
 
-# Process nodes
-dot.node('validate', 'Validate post\ncontent')
-dot.node('queue', 'Add to\nscheduler queue')
-dot.node('publish', 'Publish to\nplatform API')
+# Mappings
+dot.edge('legacy_reports', 'new_analytics', label='transform', style='dashed')
+dot.edge('legacy_exports', 'new_exports', label='1:1')
 
-# Error nodes
-dot.node('error_time', 'Show error:\n"Time is in the past"', fillcolor='#FEE2E2')
-
-# Edges
-dot.edge('start', 'validate')
-dot.edge('validate', 'check_time')
-dot.edge('check_time', 'queue', label='Yes')
-dot.edge('check_time', 'error_time', label='No')
-dot.edge('queue', 'publish')
-dot.edge('publish', 'end')
-
-dot.render('post_flow', cleanup=True)  # Creates post_flow.png
+dot.render('migration_map', cleanup=True)
 ```
 
 ---
 
-## 3. Sequence Diagram
+## 4. Change Impact Summary
 
-**When:** API interactions, multi-actor flows, webhook delivery, auth flows.
+**When:** In T2 when many changes are in flight.
 
-**Tool:** Generate SVG directly or use `plantuml` if available.
+**Style:** Simple status board — three columns or color-coded list:
+- Green: Confirmed (locked)
+- Amber: In flight
+- Gray: Under discussion
 
-**Manual SVG approach (always available):**
-Generate SVG text programmatically, with:
-- Actors as vertical columns with labeled rectangles at top
-- Time flowing downward (dotted lifeline)
-- Messages as horizontal arrows between lifelines
-- Activation boxes (thin rectangles) on the lifeline when an actor is active
-- Return messages as dashed arrows
-
-**Template for SVG sequence diagram:**
-```python
-def generate_sequence_svg(actors, messages, title="Sequence Diagram"):
-    """
-    actors: list of actor names
-    messages: list of dicts: {from, to, label, is_return: bool, note: str}
-    """
-    # Each actor column: 150px wide, starting at x=75
-    # Time increments: 60px per message
-    # SVG width: len(actors) * 150 + 50
-    # SVG height: len(messages) * 60 + 200
-    
-    width = max(len(actors) * 150 + 100, 600)
-    height = len(messages) * 60 + 200
-    col_width = width / (len(actors) + 1)
-    
-    svg_lines = [f'<svg viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg">']
-    # ... (draw actors, lifelines, messages)
-    svg_lines.append('</svg>')
-    
-    with open('sequence_diagram.svg', 'w') as f:
-        f.write('\n'.join(svg_lines))
-```
+Can be a table in the DOCX rather than a diagram if the change list is straightforward.
 
 ---
-
-## 4. State Machine Diagram
-
-**When:** Modules that manage objects with distinct lifecycle states.
-
-**Tool:** `graphviz` with digraph, states as nodes, transitions as edges.
-
-```python
-import graphviz
-
-sm = graphviz.Digraph('state_machine', format='png',
-                       graph_attr={'rankdir': 'LR', 'bgcolor': 'white'})
-
-# States
-sm.attr('node', shape='circle', style='filled', fillcolor='#EBF4FF', 
-        fontname='Helvetica', fontsize='10')
-
-# Start state (filled circle)
-sm.node('start', '', shape='point', fillcolor='black', width='0.2')
-
-# Normal states
-sm.node('draft', 'Draft')
-sm.node('scheduled', 'Scheduled')
-sm.node('published', 'Published')
-
-# Terminal/error states
-sm.node('failed', 'Failed', fillcolor='#FEE2E2')
-sm.node('deleted', 'Deleted', fillcolor='#F3F4F6', shape='doublecircle')
-
-# Transitions
-sm.edge('start', 'draft')
-sm.edge('draft', 'scheduled', label='user schedules')
-sm.edge('draft', 'deleted', label='user deletes')
-sm.edge('scheduled', 'published', label='publish time reached')
-sm.edge('scheduled', 'failed', label='API error')
-sm.edge('scheduled', 'draft', label='user unschedules')
-sm.edge('failed', 'scheduled', label='user retries')
-
-sm.render('state_machine', cleanup=True)
-```
-
----
-
-## 5. Data Flow Diagram
-
-**When:** Data moves across system boundaries, through transformations, or into storage.
-
-**Tool:** `matplotlib` with custom shapes, or graphviz.
-
-Layout conventions:
-- External entities: Rectangles at the edges
-- Processes: Rounded rectangles in the middle
-- Data stores: Open-ended rectangles (two horizontal lines)
-- Data flows: Labeled arrows
-
----
-
-## 6. Comparison / Feature Table
-
-**When:** Comparing options, tiers, plans, or module variants.
-
-**Tool:** `reportlab` Table object (for PDF), or `python-docx` table (for DOCX).
-
-```python
-from reportlab.platypus import Table, TableStyle
-from reportlab.lib import colors
-
-data = [
-    ['Feature', 'Free Plan', 'Pro Plan', 'Enterprise'],
-    ['Scheduled posts', '✓', '✓', '✓'],
-    ['Posts per month', '30', '500', 'Unlimited'],
-    ['Platforms', '1', '3', 'All'],
-    ['Bulk upload', '✗', '✓', '✓'],
-    ['Analytics', '✗', 'Basic', 'Advanced'],
-]
-
-style = TableStyle([
-    ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#2563EB')),
-    ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-    ('FONTSIZE', (0, 0), (-1, 0), 10),
-    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.HexColor('#F8FAFC'), colors.white]),
-    ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#E2E8F0')),
-    ('ALIGN', (1, 1), (-1, -1), 'CENTER'),
-    ('FONTNAME', (0, 1), (0, -1), 'Helvetica-Bold'),
-    ('TOPPADDING', (0, 0), (-1, -1), 8),
-    ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-])
-
-table = Table(data, colWidths=[120, 80, 80, 80])
-table.setStyle(style)
-```
-
----
-
-## 7. Quick Reference Card
-
-**When:** Developer or QA sections — commands, endpoints, error codes, keyboard shortcuts.
-
-**Style:** Compact, high information density, monospace where appropriate. Good for sidebars or call-out boxes.
-
-```python
-from reportlab.platypus import Table, TableStyle
-from reportlab.lib import colors
-
-# Quick ref for API endpoints
-data = [
-    ['Method', 'Endpoint', 'Description'],
-    ['POST', '/posts', 'Create a post'],
-    ['GET', '/posts/{id}', 'Get post details'],
-    ['PATCH', '/posts/{id}', 'Update a post'],
-    ['DELETE', '/posts/{id}', 'Delete a post'],
-    ['GET', '/posts', 'List all posts'],
-]
-```
-
----
-
-## 8. Infographic / Summary Visual
-
-**When:** Executive summary, marketing section, non-technical overview.
-
-**Style:** Large icons (unicode emoji or simple SVG shapes), minimal text, strong color use.
-
-**Pattern:** Generate as SVG, 3–4 "tiles" each with an icon, a metric or label, and a brief description.
-
-```python
-# Generate an SVG infographic with 4 tiles
-tiles = [
-    {"icon": "📅", "metric": "60 days", "label": "Max scheduling window"},
-    {"icon": "🌐", "metric": "5 platforms", "label": "Supported networks"},
-    {"icon": "⚡", "metric": "< 60 sec", "label": "Publish accuracy"},
-    {"icon": "🔒", "metric": "OAuth 2.0", "label": "Authentication"},
-]
-
-# Render as SVG row of cards
-svg = generate_infographic_svg(tiles, title="Facebook Posts Module at a Glance")
-```
-
----
-
-## Embedding Visuals in PDF
-
-After generating a diagram as PNG or SVG:
-
-```python
-from reportlab.platypus import Image
-from svglib.svglib import svg2rlg
-from reportlab.graphics import renderPDF
-
-# For PNG
-img = Image('diagram.png', width=400, height=300)
-story.append(img)
-
-# For SVG
-drawing = svg2rlg('diagram.svg')
-story.append(drawing)
-
-# Always add a caption after the image
-caption_style = ParagraphStyle('Caption', parent=styles['Normal'], 
-                                fontSize=9, textColor=colors.HexColor('#64748B'),
-                                alignment=TA_CENTER, spaceAfter=12)
-story.append(Paragraph("<b>Figure N:</b> Description of the diagram", caption_style))
-```
 
 ## Embedding Visuals in DOCX
 
+After generating a diagram as PNG:
+
 ```python
+from docx import Document
 from docx.shared import Inches
-import subprocess
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 
-# Convert SVG to PNG first
-subprocess.run(['cairosvg', 'diagram.svg', '-o', 'diagram.png'])
+doc = Document()
 
-# Add to document
-doc.add_picture('diagram.png', width=Inches(6))
-doc.add_paragraph('Figure N: Description', style='Caption')
+# Add image
+doc.add_picture('data_flow.png', width=Inches(6))
+
+# Add caption
+cap = doc.add_paragraph('Figure 1: Current data flow for the Reporting domain')
+cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+doc.save('Reporting Domain Brief.docx')
 ```
+
+### Image sizing guidelines
+| Diagram type | Recommended width |
+|---|---|
+| Data flow diagram | 6 inches |
+| System context diagram | 6 inches |
+| Migration mapping | 6.5 inches (wider for two-column layout) |
+| Simple flowchart | 5 inches |
+
+### If diagrams cannot be generated
+Use structured text lists titled as figures:
+
+```
+Figure 1 — Current data flow (text description)
+
+1. User navigates to Reports page
+2. System queries portfolio_projects table
+3. Results rendered in table view
+4. User clicks Export → CSV generated asynchronously
+5. Download link emailed when ready
+```
+
+This keeps the DOCX readable even without image generation capability.
